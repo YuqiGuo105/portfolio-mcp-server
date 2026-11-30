@@ -2,6 +2,7 @@ import { createSearchEngine } from './engine.js';
 import { plainText } from '../content-format.js';
 import { recordPhase } from '../tool-timings.js';
 import { contentRequiresLogin } from '../sanitize.js';
+import { publiclyReadable } from '../public-content.js';
 
 export const SEARCH_TYPES = ['BLOG', 'PROJECT', 'LIFE_BLOG', 'EXPERIENCE'];
 const paths = { BLOG: 'blog-single', PROJECT: 'work-single', LIFE_BLOG: 'life-blog' };
@@ -9,11 +10,8 @@ const paths = { BLOG: 'blog-single', PROJECT: 'work-single', LIFE_BLOG: 'life-bl
 export function searchDocument(raw) {
   const type = String(raw.sourceType ?? raw.type ?? '').toUpperCase().replace(/^LIFE$/, 'LIFE_BLOG');
   const id = String(raw.sourceId ?? raw.id ?? '');
-  const status = String(raw.status ?? raw.raw?.status ?? '').toUpperCase();
-  const visibility = String(raw.visibility ?? raw.raw?.visibility ?? '').toUpperCase();
   if (!SEARCH_TYPES.includes(type) || !/^[a-zA-Z0-9-]{1,80}$/.test(id)
-      || (status && !['PUBLISHED', 'ACTIVE'].includes(status))
-      || ['PRIVATE', 'ADMIN', 'OWNER'].includes(visibility)
+      || !publiclyReadable(raw, type)
       || /^\[superseded\b/i.test(raw.title ?? '')) return null;
   const text = (v, max) => String(v ?? '').slice(0, max);
   const doc = {

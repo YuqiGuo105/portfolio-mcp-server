@@ -73,7 +73,8 @@
       "Spring AI Alibaba",
       "Google LangExtract"
     ],
-    "category": "Open Source Contribution"
+    "category": "Open Source Contribution",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -94,7 +95,8 @@
       "退订",
       "可靠投递"
     ],
-    "category": "Backend"
+    "category": "Backend",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -116,7 +118,8 @@
       "事务发件箱",
       "索引重建"
     ],
-    "category": "Backend, Web-Infra"
+    "category": "Backend, Web-Infra",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -143,7 +146,8 @@
       "事件驱动",
       "可观测性"
     ],
-    "category": "Full-Stack,Web Infra,Backend"
+    "category": "Full-Stack,Web Infra,Backend",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -163,7 +167,8 @@
       "熔断器",
       "分布式追踪"
     ],
-    "category": "Full-Stack,Backend"
+    "category": "Full-Stack,Backend",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -178,7 +183,8 @@
       "WebRTC",
       "Socket.IO"
     ],
-    "category": "Full-Stack"
+    "category": "Full-Stack",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -196,7 +202,8 @@
       "服务发现",
       "容器部署"
     ],
-    "category": "Backend"
+    "category": "Backend",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -217,7 +224,8 @@
       "转化漏斗",
       "访客告警"
     ],
-    "category": "Backend, Web-Infra"
+    "category": "Backend, Web-Infra",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -235,7 +243,8 @@
       "OpenAI",
       "Flyway"
     ],
-    "category": "Backend, Web-Infra"
+    "category": "Backend, Web-Infra",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "PROJECT",
@@ -260,7 +269,8 @@
       "表单自动填写",
       "人工审核"
     ],
-    "category": "Full-Stack,Web Infra,Backend"
+    "category": "Full-Stack,Web Infra,Backend",
+    "status": "PUBLISHED"
   },
   {
     "sourceType": "LIFE_BLOG",

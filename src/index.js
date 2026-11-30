@@ -101,7 +101,7 @@ export function createServer(requestContext) {
           };
         } catch (err) {
           await recordToolCall({ context: requestContext, toolName: tool.name, status: 'failed', durationMs: Date.now() - startedAt, errorCode: err.name || 'ToolError' });
-          return toolError(err);
+          return publicToolError(err);
         }
       })
     );
@@ -267,6 +267,14 @@ function toolResult(result, { isError = false } = {}) {
       : {}),
     ...(isError ? { isError: true } : {}),
   };
+}
+
+// Anonymous callers get no internal tool names, downstream statuses or payloads.
+function publicToolError(error) {
+  const message = error?.name === 'GatewayError' || !error?.message
+    ? 'The portfolio service is temporarily unavailable. Please try again later.'
+    : error.message;
+  return toolError({ message });
 }
 
 function toolError(error) {

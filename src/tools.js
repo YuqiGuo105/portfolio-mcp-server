@@ -4,13 +4,13 @@
  * They call the existing MCP Gateway internally.
  */
 
-import { invokeGatewayTool, GatewayError } from './gateway-client.js';
+import { invokeGatewayTool } from './gateway-client.js';
 import { publicSocialProfiles } from './public-profiles.js';
 import { sanitizeContentItem, sanitizeContentDetail, sanitizeProfile } from './sanitize.js';
 import { z } from 'zod';
-import { searchContent } from './search/service.js';
+import { searchContent, searchCatalog } from './search/service.js';
+import { readPublishedContent } from './public-content.js';
 import { storedMermaid, plainText } from './content-format.js';
-import { searchDocument } from './search/catalog.js';
 import { addSnippets, safeKnowledge, snippetEvidence, mergeEvidence } from './public-evidence.js';
 import { matchRole } from './role-match.js';
 import { overview } from './overview.js';
@@ -119,12 +119,10 @@ export const tools = [
     handler: async args => {
       const size = args.page?.size ?? 20;
       const number = args.page?.number ?? 0;
-      const result = await invokePublicRead('admin.search_content', {
-        sourceType: args.sourceType ?? sourceType, limit: size, offset: number * size,
-      });
-      if (!Array.isArray(result?.items)) throw new Error('Content listing is temporarily unavailable.');
-      const items = result.items.map(searchDocument).filter(Boolean).map(({ searchText, textCoverage, key, ...item }) => item);
-      const hasMore = result.items.length === size;
+      // The search catalog already holds every public preview for this type; no per-item backend reads.
+      const all = (await searchCatalog.get()).list(args.sourceType ?? sourceType);
+      const items = all.slice(number * size, (number + 1) * size);
+      const hasMore = (number + 1) * size < all.length;
       return { items, pagination: { size, number, hasMore, ...(hasMore ? { nextPage: { size, number: number + 1 } } : {}) } };
     },
   })),
@@ -323,15 +321,8 @@ function notFound() {
 
 async function readPublicContent(args) {
   try {
-    const result = await invokePublicRead('admin.get_content', args);
-    const item = result?.content && typeof result.content === 'object' ? result.content : result;
-    const status = String(item?.status ?? item?.raw?.status ?? '').toUpperCase();
-    const visibility = String(item?.visibility ?? item?.raw?.visibility ?? '').toUpperCase();
-    if (!item || (status && !['PUBLISHED', 'ACTIVE'].includes(status)) || ['PRIVATE', 'ADMIN', 'OWNER'].includes(visibility)) return notFound();
-    return result;
-  } catch (error) {
-    if (error instanceof GatewayError && ([400, 404].includes(error.details?.httpStatus)
-        || /Downstream returned HTTP (400|404)\b/.test(error.message))) return notFound();
+    return await readPublishedContent(args) ?? notFound();
+  } catch {
     // Do not expose service URLs, internal tool names or downstream payloads.
     throw new Error('Content is temporarily unavailable. Please try again later.');
   }

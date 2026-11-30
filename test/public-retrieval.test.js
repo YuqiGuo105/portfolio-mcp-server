@@ -10,7 +10,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createHttpServer } from '../src/index.js';
 
 const call = (name, args = {}) => tools.find(t => t.name === name).handler(args);
-const project = { sourceId: 'public-project', sourceType: 'PROJECT', title: 'Open Source Contributions',
+const project = { sourceId: 'public-project', sourceType: 'PROJECT', status: 'PUBLISHED', title: 'Open Source Contributions',
   tags: ['Spring AI Alibaba', 'LangExtract', '开源贡献'], summary: 'Workflow recovery and bounded retries',
   content: '<h1>Open source</h1><p>Implemented bounded retries for Spring AI Alibaba and LangExtract.</p>',
   search: { schemaVersion: 1, text: 'CACHE_PRIVATE_CANARY', requiresLogin: false } };

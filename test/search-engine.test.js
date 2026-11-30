@@ -73,7 +73,10 @@ test('private, draft and superseded records are excluded, canonical links cannot
   for (const fields of [{ visibility: 'PRIVATE' }, { status: 'DRAFT' }, { title: '[Superseded Draft] old' }]) {
     assert.equal(searchDocument({ sourceType: 'PROJECT', sourceId: 'id', title: 'Project', ...fields }), null);
   }
-  const doc = searchDocument({ sourceType: 'PROJECT', sourceId: 'id', title: 'Project', url: 'javascript:alert(1)' });
+  // A project list item that does not state its publication status is not public.
+  assert.equal(searchDocument({ sourceType: 'PROJECT', sourceId: 'id', title: 'Project' }), null);
+  assert.equal(searchDocument({ sourceType: 'PROJECT', sourceId: 'id', title: 'Project', raw: { publication_status: 'DRAFT' } }), null);
+  const doc = searchDocument({ sourceType: 'PROJECT', sourceId: 'id', title: 'Project', status: 'PUBLISHED', url: 'javascript:alert(1)' });
   assert.equal(doc.url, 'https://www.yuqi.site/work-single/id');
 });
 

@@ -127,5 +127,7 @@ export function createSearchEngine(documents, model) {
         metadataOnly: docs.filter(d => d.textCoverage === 'metadata_only').length, truncated: docs.filter(d => d.textCoverage === 'truncated').length },
       modelVersion: useModel ? model.version : 'rrf-baseline-v1', searchMode: useModel ? 'bm25_fuzzy_ltr' : 'bm25_fuzzy_rrf' };
   }
-  return { search, candidates, version, size: docs.length };
+  // Keyword-free listing in source order, from the same permission-checked snapshot as search.
+  const list = type => docs.filter(doc => doc.type === type).map(({ searchText, textCoverage, key, ...preview }) => preview);
+  return { search, candidates, list, version, size: docs.length };
 }

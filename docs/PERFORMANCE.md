@@ -10,6 +10,16 @@ service, always-on instance, paid model call, or background timer is introduced.
   eight-second deadline; all outcomes settle before returning an error.
 - Search projection already reads admin-service directly when its credential is
   configured. It does not always traverse the Java gateway.
+- `list_projects` and `list_articles` page the search catalog that is already in
+  memory. They make no backend call on a catalog hit and never read per item.
+- `get_project`, `get_article`, `get_project_architecture` and every excerpt read
+  use admin-service's published-only projection
+  (`/api/admin/content/search-projection/{type}/{id}`) directly: one request, no
+  Java gateway hop, and no version, indexing-job or audit lookups. A draft and a
+  missing record are the same answer. If that route is absent or fails, the read
+  falls back to the gateway with the same filter.
+- Publication status is checked fail closed: a project whose record does not
+  state a public status is not served, in lists, search or detail reads.
 - `get_profile` overlaps its independent public-profile and experience reads.
 - Other public gateway reads have an eight-second deadline with no automatic
   retry. Admin writes and career operation deadlines remain unchanged.

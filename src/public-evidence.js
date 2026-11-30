@@ -2,6 +2,7 @@ import { invokeGatewayTool } from './gateway-client.js';
 import { sanitizeContentItem } from './sanitize.js';
 import { plainText } from './content-format.js';
 import { tokens } from './search/engine.js';
+import { readPublishedContent } from './public-content.js';
 
 export const publicRead = (name, args) => invokeGatewayTool(name, args, undefined, { timeoutMs: 8000 });
 
@@ -20,13 +21,9 @@ export function excerpt(query, value, max = 650) {
 }
 
 export async function readEvidenceSource(item) {
-  const result = await publicRead('admin.get_content', { sourceType: item.type, sourceId: item.id });
-  const raw = result?.content && typeof result.content === 'object' ? result.content : result;
-  if (!raw || result?.error) return null;
+  const raw = await readPublishedContent({ sourceType: item.type, sourceId: item.id });
+  if (!raw) return null;
   const safe = sanitizeContentItem(raw);
-  const status = String(raw.status ?? raw.raw?.status ?? raw.raw?.publication_status ?? '').toUpperCase();
-  const visibility = String(raw.visibility ?? raw.raw?.visibility ?? '').toUpperCase();
-  if ((status && !['PUBLISHED', 'ACTIVE'].includes(status)) || ['PRIVATE', 'ADMIN', 'OWNER'].includes(visibility)) return null;
   if (safe.id == null || !safe.type) throw new Error('Malformed content response');
   if (String(safe.id) !== String(item.id) || safe.type !== item.type) return null;
   return { ...safe, text: safe.sourceRequiresLogin ? '' : plainText(raw.body ?? raw.content ?? raw.summary ?? '', 80000) };

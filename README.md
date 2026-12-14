@@ -29,7 +29,8 @@ knowledge and help authorized administrators operate the platform.
 
 ### Public content tools
 
-The public endpoint exposes 16 read-only tools, including connection diagnostics.
+The public endpoint exposes 19 read-only tools, including connection diagnostics.
+Browse [Videos](https://www.yuqi.site/videos) with `list_videos`, locate chapters or captions using `search_videos`, and inspect a time range with `get_video`. The site checks publication and ranks matches. The tools return watch links without transferring media.
 Start with `get_overview` for a maintained introduction, `search_portfolio` for
 source-linked excerpts, or `match_role` for evidence against up to eight job requirements.
 Use `get_architecture_evolution` for dated design decisions and documented incidents

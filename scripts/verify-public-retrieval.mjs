@@ -19,8 +19,16 @@ async function call(name, args = {}) {
 try {
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 14);
+  for (const name of ['list_videos', 'search_videos', 'get_video', 'get_site_guide', 'get_architecture_evolution']) {
+    assert.ok(tools.some(tool => tool.name === name), 'Missing ' + name);
+  }
   assert.ok(!tools.some(tool => /^(admin\.|career\.|visitor\.)/.test(tool.name)));
+  const videos = await call('list_videos');
+  assert.ok(videos.items.length);
+  const video = await call('get_video', { videoId: videos.items[0].videoId });
+  assert.equal(video.videoId, videos.items[0].videoId);
+  const clips = await call('search_videos', { query: 'Kafka' });
+  assert.ok(clips.results.some(item => item.matches.some(m => /kafka/i.test(m.text) && m.watchUrl.startsWith('https://www.yuqi.site/videos?'))));
   const overview = await call('get_overview');
   assert.equal(overview.projects.length, 3);
   assert.match(overview.reviewedAt, /^\d{4}-\d{2}-\d{2}$/);

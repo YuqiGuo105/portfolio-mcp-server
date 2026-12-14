@@ -16,6 +16,7 @@ import { knowledgeQuery, rankEvidence } from './knowledge-ranking.js';
 import { matchRole } from './role-match.js';
 import { overview } from './overview.js';
 import { getArchitectureEvolution } from './architecture-evolution.js';
+import { listVideos, searchVideos, getVideo } from './videos.js';
 import { getSiteGuide } from './site-guide.js';
 
 // Public reads fail within a short budget; write/career deadlines are unchanged.
@@ -33,6 +34,25 @@ const PUBLIC_ANNOTATIONS = {
 };
 
 export const tools = [
+  {
+    name: 'list_videos',
+    description: 'Browse published project demos, article animations and the introduction. Follow nextOffset for more.',
+    zodSchema: { offset: z.number().int().min(0).max(1000).optional(), limit: z.number().int().min(1).max(20).optional() },
+    annotations: PUBLIC_ANNOTATIONS, handler: listVideos,
+  },
+  {
+    name: 'search_videos',
+    description: 'Find videos by topic, PR number, chapter or caption. Cite watchUrl with its time. Empty matches mean metadata only. Clips describe recorded content, not live status. Do not autoplay recommendations.',
+    zodSchema: { query: z.string().trim().min(1).max(300), limit: z.number().int().min(1).max(10).optional() },
+    annotations: PUBLIC_ANNOTATIONS, handler: searchVideos,
+  },
+  {
+    name: 'get_video',
+    description: 'Read a public video and its chapters and captions. Filter by millisecond range [startMs, endMs). Follow nextOffset with the same range.',
+    zodSchema: { videoId: z.string().regex(/^[a-z0-9-]{1,80}$/), startMs: z.number().int().min(0).optional(),
+      endMs: z.number().int().positive().optional(), offset: z.number().int().min(0).max(1000).optional() },
+    annotations: PUBLIC_ANNOTATIONS, handler: getVideo,
+  },
   {
     name: 'get_architecture_evolution',
     description: 'Read the public architecture timeline: design decisions, trade-offs, documented incidents and fixes, with dated commit evidence. Use for why the platform changed; not private logs or live deployment status. No model call.',
@@ -69,7 +89,7 @@ export const tools = [
   },
   {
     name: 'search_portfolio',
-    description: 'Primary cross-content search for projects, articles, life posts, and experience. Includes short matched excerpts from up to three live public sources; use these to answer when sufficient. Restricted articles expose previews only. Use get_project/get_article only for more detail.',
+    description: 'Search projects, articles, life posts, and experience. Use search_videos for demos or timestamped clips. Includes short matched excerpts from up to three live public sources; use these to answer when sufficient. Restricted articles expose previews only. Use get_project/get_article only for more detail.',
     zodSchema: {
       query: z.string().trim().min(1).max(300).describe('Search query, technology, architecture pattern, topic, company, or experience keyword'),
       types: z.array(z.enum(['PROJECT', 'BLOG', 'LIFE_BLOG', 'EXPERIENCE'])).min(1).max(4).optional()

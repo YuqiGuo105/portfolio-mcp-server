@@ -11,7 +11,8 @@ import { z } from 'zod';
 import { searchContent, searchCatalog } from './search/service.js';
 import { readPublishedContent } from './public-content.js';
 import { storedMermaid, plainText } from './content-format.js';
-import { addSnippets, safeKnowledge, snippetEvidence, mergeEvidence } from './public-evidence.js';
+import { addSnippets, safeKnowledge, snippetEvidence } from './public-evidence.js';
+import { knowledgeQuery, rankEvidence } from './knowledge-ranking.js';
 import { matchRole } from './role-match.js';
 import { overview } from './overview.js';
 import { getArchitectureEvolution } from './architecture-evolution.js';
@@ -250,12 +251,18 @@ export const tools = [
     annotations: PUBLIC_ANNOTATIONS,
     handler: async args => {
       const limit = args.limit ?? 6;
+      const query = knowledgeQuery(args.query);
+      // Allow semantic reranking at limit=1 without extra calls. Keep the
+      // original live-source budget, including for small limits.
       const [semantic, lexical] = await Promise.allSettled([
-        invokePublicRead('portfolio.search_public_knowledge', { query: args.query, limit }),
-        searchContent({ query: args.query, limit }).then(async result => snippetEvidence(await addSnippets(args.query, result.results))),
+        invokePublicRead('portfolio.search_public_knowledge', { query: args.query, limit: Math.max(limit, 4) }),
+        searchContent({ query: query.catalog, limit: Math.min(limit, 3) })
+          .then(async result => snippetEvidence(await addSnippets(query.catalog, result.results))),
       ]);
-      const evidence = mergeEvidence(lexical.status === 'fulfilled' ? lexical.value : [],
-        semantic.status === 'fulfilled' ? safeKnowledge(semantic.value) : [], limit);
+      const evidence = rankEvidence(query, [
+        ...(lexical.status === 'fulfilled' ? lexical.value : []),
+        ...(semantic.status === 'fulfilled' ? safeKnowledge(semantic.value) : []),
+      ], limit);
       if (!evidence.length && (semantic.status === 'rejected' || lexical.status === 'rejected')) {
         throw (semantic.status === 'rejected' ? semantic.reason : lexical.reason);
       }

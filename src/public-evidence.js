@@ -69,12 +69,3 @@ export function snippetEvidence(items) {
     url: item.url, sourceRequiresLogin: false, retrieval: 'lexical_live_source',
   }));
 }
-
-export function mergeEvidence(lexical, semantic, limit) {
-  const seen = new Set();
-  return [...lexical, ...semantic].filter(item => {
-    const key = item.sourceId ? `${item.sourceType}:${item.sourceId}` : `${item.sourceType}:${item.text}`;
-    if (seen.has(key)) return false;
-    seen.add(key); return true;
-  }).slice(0, limit);
-}

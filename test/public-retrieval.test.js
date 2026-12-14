@@ -134,3 +134,55 @@ test('HTTP MCP E2E discovers and executes overview, hybrid search, role evidence
   assert.ok(invalid.isError);
   assert.equal((await fetch(`${base}/mcp/admin`, { method: 'POST' })).status, 401);
 });
+
+test('education questions prefer approved education evidence even with limit one', async t => {
+  const mock = fixture(t, { semantic: [
+    { sourceType: 'PROFILE', review: 'approved', text: 'Yuqi contributes to open source.' },
+    { sourceType: 'OWNER_QA', review: 'approved', text: 'A university side project.' },
+    { sourceType: 'PROFILE', review: 'approved', text: 'Graduated with a degree in Computer Science.' },
+  ] });
+  for (const query of ['Yuqi 的学历是什么？', "What is Yuqi's education?", 'Where did he study?']) {
+    const result = await call('search_knowledge', { query, limit: 1 });
+    assert.equal(result.total, 1);
+    assert.match(result.evidence[0].text, /Computer Science/);
+    const requests = mock.mock.calls.filter(c => String(c.arguments[0]).includes('search_public_knowledge'));
+    const last = JSON.parse(requests.at(-1).arguments[1].body);
+    assert.equal(last.query, query);
+    assert.ok(last.limit >= 3);
+  }
+});
+
+test('unsupported premises and incidental name hits are not evidence', async t => {
+  fixture(t, { semantic: [
+    { sourceType: 'PROFILE', review: 'approved', text: 'Yuqi Guo has a university degree.' },
+    { sourceType: 'PROJECT', accessVerified: true, sourceRequiresLogin: false, sourceId: 'a',
+      text: 'Yuqi has worked on building Apache Kafka applications.' },
+  ] });
+  for (const query of ['Yuqi 在火星上种过土豆吗？', 'Has Yuqi grown potatoes on Mars?',
+    'What was Yuqi’s role in building Apache Cassandra at Netflix?', 'Yuqi 在月球开过餐厅吗？']) {
+    const result = await call('search_knowledge', { query });
+    assert.deepEqual(result.evidence, []);
+    assert.equal(result.status, 'NO_EVIDENCE');
+  }
+});
+
+test('Chinese and English questions locate deduplication in a late live passage', async t => {
+  searchCatalog.invalidate();
+  t.after(() => searchCatalog.invalidate());
+  const analytics = { ...project, title: 'Portfolio Platform', summary: 'Visitor analytics',
+    content: 'Open source projects. '.repeat(100) + 'Visitor analytics uses event deduplication.',
+    search: { schemaVersion: 1, text: 'Visitor analytics uses event deduplication.', requiresLogin: false } };
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url).includes('search_public_knowledge')) return Response.json({ evidence: [
+      { sourceType: 'OWNER_QA', review: 'approved', text: 'Visitor analytics overview' },
+    ] });
+    if (String(url).includes('get_content')) return Response.json(analytics);
+    return Response.json({ items: JSON.parse(init.body).sourceType === 'PROJECT' ? [analytics] : [] });
+  });
+  for (const query of ['访客统计是怎么去重的？', '如何对访客分析去重？', 'How are visitor analytics events deduplicated?']) {
+    const result = await call('search_knowledge', { query, limit: 1 });
+    assert.equal(result.status, 'EVIDENCE_FOUND');
+    assert.match(result.evidence[0].text, /event deduplication/);
+    assert.equal(result.evidence[0].retrieval, 'lexical_live_source');
+  }
+});
